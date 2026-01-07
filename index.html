@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>משחק בת המצווה - מסע בזכרונות</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            direction: rtl;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 10px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 15px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: clamp(1.3rem, 4vw, 2rem);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin: 10px 0;
+        }
+
+        .score-item {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .game-screen {
+            display: none;
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            margin-top: 15px;
+        }
+
+        .game-screen.active {
+            display: block;
+        }
+
+        .game-title {
+            text-align: center;
+            color: #764ba2;
+            font-size: clamp(1.1rem, 3.5vw, 1.5rem);
+            margin-bottom: 15px;
+        }
+
+        .game-description {
+            text-align: center;
+            color: #666;
+            margin-bottom: 15px;
+            font-size: clamp(0.85rem, 2.5vw, 1rem);
+            line-height: 1.5;
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin: 15px 0;
+        }
+
+        .image-option {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            aspect-ratio: 4/3;
+            border: 3px solid transparent;
+        }
+
+        .image-option:hover, .image-option:active {
+            transform: scale(1.03);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        .image-option img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-option.correct {
+            border-color: #4CAF50;
+            animation: pulse-green 0.5s;
+        }
+
+        .image-option.wrong {
+            border-color: #f44336;
+            animation: shake 0.5s;
+        }
+
+        @keyframes pulse-green {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 25px;
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            margin: 5px;
+            touch-action: manipulation;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover, .btn-primary:active {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .buttons-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        #welcome-screen {
+            text-align: center;
+            padding: 30px 15px;
+        }
+
+        #welcome-screen h2 {
+            font-size: clamp(1.4rem, 4vw, 2rem);
+            color: #764ba2;
+            margin-bottom: 15px;
+        }
+
+        #welcome-screen p {
+            font-size: clamp(0.95rem, 2.5vw, 1.1rem);
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.7;
+        }
+
+        .game-modes {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .game-mode {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 15px;
+            border-radius: 12px;
+        }
+
+        .game-mode h3 {
+            color: #764ba2;
+            margin-bottom: 8px;
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+        }
+
+        .game-mode p {
+            color: #666;
+            font-size: clamp(0.75rem, 2vw, 0.9rem);
+            margin: 0;
+        }
+
+        .progress-container {
+            background: rgba(255,255,255,0.3);
+            border-radius: 10px;
+            height: 15px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .puzzle-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            max-width: 320px;
+            margin: 15px auto;
+            background: #333;
+            padding: 4px;
+            border-radius: 12px;
+        }
+
+        .puzzle-slot {
+            aspect-ratio: 1;
+            background: #555;
+            border-radius: 6px;
+            border: 2px dashed #777;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .puzzle-slot.drag-over {
+            border-color: #4CAF50;
+            background: #4a4a4a;
+        }
+
+        .puzzle-slot .puzzle-piece {
+            width: 100%;
+            height: 100%;
+        }
+
+        .drag-source-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin: 15px 0;
+            min-height: 90px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 12px;
+        }
+
+        .puzzle-piece {
+            width: 70px;
+            height: 70px;
+            background-size: 300% 300%;
+            border-radius: 6px;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        .puzzle-piece:active {
+            cursor: grabbing;
+            opacity: 0.7;
+        }
+
+        .age-images {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin: 15px 0;
+        }
+
+        .age-image-container {
+            position: relative;
+            width: calc(33% - 10px);
+            min-width: 90px;
+            max-width: 140px;
+        }
+
+        .age-image {
+            width: 100%;
+            aspect-ratio: 4/3;
+            object-fit: cover;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .age-image.selected {
+            border-color: #667eea;
+        }
+
+        .age-number {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #764ba2;
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .draggable-image {
+            width: 80px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        .draggable-image:active {
+            cursor: grabbing;
+            opacity: 0.7;
+        }
+
+        .drop-slots-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .drop-slot {
+            min-height: 90px;
+            border: 3px dashed #ccc;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .drop-slot.drag-over {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .slot-label {
+            color: #999;
+            font-size: 0.9rem;
+            width: 100%;
+            text-align: center;
+        }
+
+        .dropped-image {
+            width: 70px;
+            height: 52px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+
+        .timer {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            color: #764ba2;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .search-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+            gap: 6px;
+            margin: 15px 0;
+            max-height: 350px;
+            overflow-y: auto;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 12px;
+        }
+
+        .search-image {
+            aspect-ratio: 1;
+            object-fit: cover;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 3px solid transparent;
+        }
+
+        .search-image:active {
+            transform: scale(1.05);
+        }
+
+        .search-image.found {
+            border-color: #4CAF50;
+            box-shadow: 0 0 8px #4CAF50;
+        }
+
+        .search-image.wrong-click {
+            opacity: 0.4;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 90%;
+            animation: popIn 0.3s ease;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal h2 {
+            font-size: clamp(1.3rem, 4vw, 1.8rem);
+            margin-bottom: 15px;
+        }
+
+        .modal p {
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+            margin-bottom: 15px;
+            color: #666;
+        }
+
+        .modal.success h2 { color: #4CAF50; }
+        .modal.error h2 { color: #f44336; }
+
+        .final-score {
+            font-size: clamp(3rem, 10vw, 5rem);
+            color: #764ba2;
+            font-weight: bold;
+        }
+
+        .stars {
+            font-size: clamp(2rem, 8vw, 4rem);
+            margin: 15px 0;
+        }
+
+        .confetti {
+            position: fixed;
+            top: -10px;
+            z-index: 1001;
+            animation: fall 3s linear forwards;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(720deg); }
+        }
+
+        .hint-box {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 12px;
+            border-radius: 10px;
+            margin: 10px 0;
+            color: #856404;
+            font-size: 0.9rem;
+        }
+
+        .country-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .country-btn {
+            padding: 12px 15px;
+            font-size: 0.9rem;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            background: white;
+            color: #667eea;
+            cursor: pointer;
+        }
+
+        .country-btn:active {
+            background: #667eea;
+            color: white;
+        }
+
+        .country-btn.correct {
+            background: #4CAF50;
+            border-color: #4CAF50;
+            color: white;
+        }
+
+        .country-btn.wrong {
+            background: #f44336;
+            border-color: #f44336;
+            color: white;
+        }
+
+        .memory-image {
+            max-width: 100%;
+            max-height: 250px;
+            border-radius: 12px;
+            margin: 10px auto;
+            display: block;
+        }
+
+        .hidden-text {
+            font-size: 3rem;
+            color: #764ba2;
+            text-align: center;
+            padding: 50px;
+        }
+
+        /* Music controls */
+        .music-control {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+            z-index: 1000;
+            transition: transform 0.2s;
+        }
+
+        .music-control:hover {
+            transform: scale(1.1);
+        }
+
+        .music-control.playing {
+            animation: musicPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes musicPulse {
+            0%, 100% { box-shadow: 0 3px 10px rgba(0,0,0,0.3); }
+            50% { box-shadow: 0 3px 20px rgba(102, 126, 234, 0.6); }
+        }
+
+        @media (max-width: 400px) {
+            .container { padding: 5px; }
+            .game-screen { padding: 12px; border-radius: 15px; }
+            .image-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .country-options { grid-template-columns: 1fr; }
+        }
+
+        /* Welcome screen photos */
+        .welcome-photos {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .welcome-photo {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid #764ba2;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+            animation: photoFloat 3s ease-in-out infinite;
+        }
+
+        .welcome-photo:nth-child(1) { animation-delay: 0s; }
+        .welcome-photo:nth-child(2) { animation-delay: 0.5s; }
+        .welcome-photo:nth-child(3) { animation-delay: 1s; }
+        .welcome-photo:nth-child(4) { animation-delay: 1.5s; }
+
+        @keyframes photoFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+
+        /* Stage 10 - Water catching game */
+        #water-game-area {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: linear-gradient(180deg, #87CEEB 0%, #B0E0FF 70%, #1E90FF 100%);
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .sea-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 80px;
+            overflow: hidden;
+        }
+
+        .sea-wave {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 200%;
+            height: 80px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120'%3E%3Cpath fill='%231E90FF' d='M0,60 C150,120 350,0 600,60 C850,120 1050,0 1200,60 L1200,120 L0,120 Z'/%3E%3C/svg%3E") repeat-x;
+            background-size: 600px 80px;
+            animation: waveMove 3s linear infinite;
+        }
+
+        .sea-wave.wave2 {
+            opacity: 0.6;
+            animation: waveMove 4s linear infinite reverse;
+            bottom: 10px;
+        }
+
+        @keyframes waveMove {
+            from { transform: translateX(0); }
+            to { transform: translateX(-600px); }
+        }
+
+        .falling-photo {
+            position: absolute;
+            width: 90px;
+            height: 68px;
+            object-fit: cover;
+            border-radius: 8px;
+            cursor: pointer;
+            animation: fallDown 5s linear forwards;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+            transition: transform 0.1s;
+            z-index: 10;
+        }
+
+        .falling-photo:active {
+            transform: scale(1.1);
+        }
+
+        .falling-photo.caught {
+            animation: catchEffect 0.4s ease-out forwards;
+        }
+
+        .falling-photo.missed {
+            opacity: 0.3;
+        }
+
+        @keyframes fallDown {
+            from { top: -80px; }
+            to { top: 420px; }
+        }
+
+        @keyframes catchEffect {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.4); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>בת מצווה לנחל</h1>
+            <div class="score-board">
+                <div class="score-item">ניקוד: <span id="total-score">0</span></div>
+                <div class="score-item">שלב: <span id="current-stage">1</span>/10</div>
+            </div>
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+            </div>
+        </header>
+
+        <div class="game-screen active" id="welcome-screen">
+            <h2>ברוכים הבאים למשחק התמונות!</h2>
+            <div class="welcome-photos" id="welcome-photos"></div>
+            <p>
+                במשחק תעברו מסע בתמונות בחייה של נחל. תהנו!
+                <br><br>
+                10 שלבים מאתגרים - זיכרון, פאזלים, חידות גיאוגרפיה ועוד!
+            </p>
+            <div class="game-modes">
+                <div class="game-mode">
+                    <h3>איזו תמונה קודמת?</h3>
+                    <p>סדרו תמונות לפי הזמן</p>
+                </div>
+                <div class="game-mode">
+                    <h3>מצאו במהירות!</h3>
+                    <p>חפשו תמונות מסוג מסוים</p>
+                </div>
+                <div class="game-mode">
+                    <h3>פאזל זכרונות</h3>
+                    <p>הרכיבו תמונה מיוחדת</p>
+                </div>
+                <div class="game-mode">
+                    <h3>איפה זה?</h3>
+                    <p>התאימו תמונות למיקומים</p>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="startGame()">בואו נתחיל!</button>
+        </div>
+
+        <div class="game-screen" id="stage-1">
+            <h2 class="game-title">שלב 1: איזו תמונה מוקדמת יותר?</h2>
+            <p class="game-description">בחרו את התמונה שצולמה הכי מוקדם מבין השלוש</p>
+            <div class="image-grid" id="earlier-images"></div>
+            <div id="feedback-1" class="hint-box" style="display: none;"></div>
+        </div>
+
+        <div class="game-screen" id="stage-2">
+            <h2 class="game-title">שלב 2: סדרו לפי הגיל</h2>
+            <p class="game-description">לחצו על התמונות לפי הסדר - מהצעירה ביותר לגדולה ביותר</p>
+            <div class="age-images" id="age-sort-images"></div>
+            <p style="text-align: center; color: #666;">נבחרו: <span id="selected-order">0</span>/5</p>
+            <div id="feedback-2" class="hint-box" style="display: none;"></div>
+            <div class="buttons-container">
+                <button class="btn btn-secondary" onclick="resetAgeSort()">התחלה מחדש</button>
+                <button class="btn btn-primary" onclick="checkAgeSort()">בדקי</button>
+            </div>
+        </div>
+
+        <div class="game-screen" id="stage-3">
+            <h2 class="game-title">שלב 3: איזו תמונה מאוחרת יותר?</h2>
+            <p class="game-description">בחרו את התמונה שצולמה הכי מאוחר מבין השלוש</p>
+            <div class="image-grid" id="latest-images"></div>
+            <div id="feedback-3" class="hint-box" style="display: none;"></div>
+        </div>
+
+        <div class="game-screen" id="stage-4">
+            <h2 class="game-title">שלב 4: מצפון לדרום</h2>
+            <p class="game-description">גררו את התמונות למקומות הנכונים</p>
+            <div class="hint-box">רמז: הרים מושלגים = צפון/חו"ל, מדבר חום = דרום</div>
+            <div class="drag-source-container" id="drag-source"></div>
+            <div class="drop-slots-container" id="drop-slots"></div>
+            <div id="feedback-4" class="hint-box" style="display: none;"></div>
+            <div class="buttons-container">
+                <button class="btn btn-secondary" onclick="initStage4()">התחלה מחדש</button>
+                <button class="btn btn-primary" onclick="checkNorthSouth()">בדקי</button>
+            </div>
+        </div>
+
+        <div class="game-screen" id="stage-5">
+            <h2 class="game-title">שלב 5: פאזל זכרונות</h2>
+            <p class="game-description">גררו את החלקים למקומות הנכונים</p>
+            <div id="puzzle-source" class="drag-source-container"></div>
+            <div class="puzzle-container" id="puzzle-container"></div>
+            <div id="feedback-5" class="hint-box" style="display: none;"></div>
+            <div class="buttons-container">
+                <button class="btn btn-secondary" onclick="initStage5()">התחלה מחדש</button>
+                <button class="btn btn-primary" onclick="skipPuzzle()">דלגו</button>
+            </div>
+        </div>
+
+        <div class="game-screen" id="stage-6">
+            <h2 class="game-title">שלב 6: באיזו מדינה?</h2>
+            <p class="game-description" id="country-question"></p>
+            <div id="country-image-container"></div>
+            <div class="country-options" id="country-options"></div>
+            <div id="feedback-6" class="hint-box" style="display: none;"></div>
+        </div>
+
+        <div class="game-screen" id="stage-7">
+            <h2 class="game-title">שלב 7: ציר הזמן</h2>
+            <p class="game-description">גררו את התמונות לסדר הנכון - מהישנה לחדשה</p>
+            <div class="drag-source-container" id="timeline-source"></div>
+            <div class="drop-slots-container" id="timeline-slots"></div>
+            <div id="feedback-7" class="hint-box" style="display: none;"></div>
+            <div class="buttons-container">
+                <button class="btn btn-secondary" onclick="initStage7()">התחלה מחדש</button>
+                <button class="btn btn-primary" onclick="checkTimeline()">בדקי</button>
+            </div>
+        </div>
+
+        <div class="game-screen" id="stage-8">
+            <h2 class="game-title">שלב 8: אתגר הזיכרון</h2>
+            <p class="game-description" id="memory-instruction">הסתכלי טוב על התמונה - יש לך 5 שניות!</p>
+            <div id="memory-content"></div>
+            <div id="feedback-8" class="hint-box" style="display: none;"></div>
+        </div>
+
+        <div class="game-screen" id="stage-9">
+            <h2 class="game-title">שלב 9: איזה פארק?</h2>
+            <p class="game-description" id="park-question"></p>
+            <div id="park-image-container"></div>
+            <div class="country-options" id="park-options"></div>
+            <div id="feedback-9" class="hint-box" style="display: none;"></div>
+        </div>
+
+        <div class="game-screen" id="stage-10">
+            <h2 class="game-title">שלב 10: תפסי את המים!</h2>
+            <p class="game-description">לחצי על התמונות עם מים (ים, בריכה, נחל) לפני שהן נעלמות!</p>
+            <div class="timer" id="timer-10">20</div>
+            <div id="water-game-area"></div>
+            <p style="text-align: center;">נתפסו: <span id="water-caught">0</span></p>
+        </div>
+
+        <div class="game-screen" id="final-screen">
+            <h2 class="game-title">כל הכבוד!</h2>
+            <p class="game-description">סיימת את המסע בזכרונות!</p>
+            <div class="final-score" id="final-score-display">0</div>
+            <p>נקודות</p>
+            <div class="stars" id="stars"></div>
+            <p id="final-message"></p>
+            <div class="buttons-container">
+                <button class="btn btn-primary" onclick="restartGame()">שחקי שוב</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="result-modal">
+        <div class="modal-content">
+            <h2 id="modal-title"></h2>
+            <p id="modal-message"></p>
+            <div class="buttons-container">
+                <button class="btn btn-secondary" id="modal-retry-btn" onclick="retryStage()">נסו שוב</button>
+                <button class="btn btn-primary" id="modal-next-btn" onclick="closeModalAndContinue()">המשיכו</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Music control button -->
+    <button class="music-control" id="music-btn" onclick="toggleMusic()">🔇</button>
+
+    <!-- Background music - royalty free happy music -->
+    <audio id="bg-music" loop>
+        <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_8cb749d484.mp3" type="audio/mpeg">
+    </audio>
+
+    <script src="photos_data.js"></script>
+
+    <script>
+        const photosMeta = {
+            "20140220_201152.jpg": { date: "2014-02-20", age: 0, region: "center", hasGrandpa: false },
+            "20140323_142653.jpg": { date: "2014-03-23", age: 0, region: "center", hasGrandpa: false },
+            "20140416_162558.jpg": { date: "2014-04-16", age: 0, region: "center", hasGrandpa: false },
+            "20140709_205439.jpg": { date: "2014-07-09", age: 0, region: "center", hasGrandpa: false },
+            "20140812_123709.jpg": { date: "2014-08-12", age: 0, region: "center", hasGrandpa: true },
+            "20140817_164439.jpg": { date: "2014-08-17", age: 0, region: "center", hasGrandpa: false },
+            "20150527_184518.jpg": { date: "2015-05-27", age: 1, region: "center", hasGrandpa: false },
+            "20170311_192030.jpg": { date: "2017-03-11", age: 3, region: "center", hasGrandpa: false },
+            "20170803_171043.jpg": { date: "2017-08-03", age: 3, region: "abroad", hasGrandpa: false },
+            "20180315_161017.jpg": { date: "2018-03-15", age: 4, region: "center", hasGrandpa: false },
+            "20181203_214802.jpg": { date: "2018-12-03", age: 4, region: "center", hasGrandpa: false },
+            "IMG_20190116_190636.jpg": { date: "2019-01-16", age: 4, region: "center", hasGrandpa: false },
+            "IMG_20190422_115853.jpg": { date: "2019-04-22", age: 5, region: "center", hasGrandpa: false },
+            "IMG_20190729_155523.jpg": { date: "2019-07-29", age: 5, region: "center", hasGrandpa: false },
+            "IMG_20190825_105932.jpg": { date: "2019-08-25", age: 5, region: "center", hasGrandpa: false },
+            "IMG_20191229_111004.jpg": { date: "2019-12-29", age: 5, region: "center", hasGrandpa: false },
+            "IMG_20200607_085656.jpg": { date: "2020-06-07", age: 6, region: "center", hasGrandpa: false },
+            "IMG_20200810_153316.jpg": { date: "2020-08-10", age: 6, region: "center", hasGrandpa: true },
+            "IMG_20201215_160231.jpg": { date: "2020-12-15", age: 6, region: "south", hasGrandpa: false },
+            "IMG_20210704_180608.jpg": { date: "2021-07-04", age: 7, region: "center", hasGrandpa: false },
+            "IMG_20210823_163808.jpg": { date: "2021-08-23", age: 7, region: "north", hasGrandpa: false },
+            "IMG_20211219_134006.jpg": { date: "2021-12-19", age: 7, region: "center", hasGrandpa: false },
+            "IMG_20220711_064848.jpg": { date: "2022-07-11", age: 8, region: "center", hasGrandpa: false },
+            "IMG_20220812_113810.jpg": { date: "2022-08-12", age: 8, region: "abroad", hasGrandpa: false },
+            "IMG_20230623_173554.jpg": { date: "2023-06-23", age: 9, region: "center", hasGrandpa: true },
+            "IMG_20240405_153644.jpg": { date: "2024-04-05", age: 10, region: "center", hasGrandpa: false },
+            "PXL_20240627_182907902.MP.jpg": { date: "2024-06-27", age: 10, region: "center", hasGrandpa: false },
+            "PXL_20241230_114902137.MP.jpg": { date: "2024-12-30", age: 10, region: "south", hasGrandpa: false },
+            "PXL_20250205_111112906.MP.jpg": { date: "2025-02-05", age: 11, region: "abroad", hasGrandpa: false }
+        };
+
+        let totalScore = 0;
+        let currentStage = 0;
+        let timerInterval = null;
+        let selectedAgeOrder = [];
+        let currentCountryQ = 0;
+        let draggedElement = null;
+
+        // Helper function to get image - MUST be defined first
+        function getImg(f) { return PHOTOS_BASE64[f] || f; }
+
+        // Welcome screen photos
+        const welcomePhotos = [
+            "IMG_20230409_163925.jpg",
+            "IMG_20221114_113512.jpg",
+            "IMG_20231214_150900.jpg",
+            "PXL_20251218_101359908.jpg"
+        ];
+
+        // Initialize welcome photos
+        document.addEventListener('DOMContentLoaded', function() {
+            const container = document.getElementById('welcome-photos');
+            welcomePhotos.forEach(photo => {
+                const img = document.createElement('img');
+                img.src = getImg(photo);
+                img.className = 'welcome-photo';
+                container.appendChild(img);
+            });
+        });
+
+        // Music control
+        let musicPlaying = false;
+        function toggleMusic() {
+            const music = document.getElementById('bg-music');
+            const btn = document.getElementById('music-btn');
+            if (musicPlaying) {
+                music.pause();
+                btn.textContent = '🔇';
+                btn.classList.remove('playing');
+            } else {
+                music.volume = 0.3;
+                music.play().catch(() => {});
+                btn.textContent = '🔊';
+                btn.classList.add('playing');
+            }
+            musicPlaying = !musicPlaying;
+        }
+
+        function shuffleArray(a) {
+            const arr = [...a];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.game-screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function updateScore(pts) {
+            totalScore += pts;
+            document.getElementById('total-score').textContent = totalScore;
+        }
+
+        function updateProgress() {
+            document.getElementById('progress-bar').style.width = (currentStage / 10 * 100) + '%';
+            document.getElementById('current-stage').textContent = currentStage;
+        }
+
+        function showModal(title, msg, success, allowRetry = false) {
+            const modal = document.getElementById('result-modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = msg;
+            modal.querySelector('.modal-content').className = 'modal-content ' + (success ? 'success' : 'error');
+
+            const retryBtn = document.getElementById('modal-retry-btn');
+            const nextBtn = document.getElementById('modal-next-btn');
+
+            if (success) {
+                retryBtn.style.display = 'none';
+                nextBtn.textContent = 'המשיכו';
+            } else if (allowRetry) {
+                retryBtn.style.display = 'inline-block';
+                nextBtn.textContent = 'דלגו';
+            } else {
+                retryBtn.style.display = 'none';
+                nextBtn.textContent = 'המשיכו';
+            }
+
+            modal.classList.add('active');
+        }
+
+        function closeModalAndContinue() {
+            document.getElementById('result-modal').classList.remove('active');
+            if (currentStage < 10) nextStage();
+            else showFinalScreen();
+        }
+
+        function retryStage() {
+            document.getElementById('result-modal').classList.remove('active');
+            initCurrentStage();
+        }
+
+        function initCurrentStage() {
+            switch(currentStage) {
+                case 1: initStage1(); break;
+                case 2: initStage2(); break;
+                case 3: initStage3(); break;
+                case 4: initStage4(); break;
+                case 5: initStage5(); break;
+                case 6: initStage6(); break;
+                case 7: initStage7(); break;
+                case 8: initStage8(); break;
+                case 9: initStage9(); break;
+                case 10: initStage10(); break;
+            }
+        }
+
+        function startGame() {
+            totalScore = 0;
+            currentStage = 0;
+            document.getElementById('total-score').textContent = '0';
+            nextStage();
+        }
+
+        function nextStage() {
+            currentStage++;
+            updateProgress();
+            initCurrentStage();
+        }
+
+        // Stage 1
+        function initStage1() {
+            showScreen('stage-1');
+            document.getElementById('feedback-1').style.display = 'none';
+
+            const photos = [
+                { file: "20140323_142653.jpg", year: 2014 },
+                { file: "IMG_20190422_115853.jpg", year: 2019 },
+                { file: "IMG_20220711_064848.jpg", year: 2022 }
+            ];
+            const earliest = photos[0];
+            const shuffled = shuffleArray(photos);
+
+            const container = document.getElementById('earlier-images');
+            container.innerHTML = '';
+
+            shuffled.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'image-option';
+                div.innerHTML = `<img src="${getImg(p.file)}">`;
+                div.onclick = () => checkEarlier(div, p, earliest, container);
+                container.appendChild(div);
+            });
+        }
+
+        function checkEarlier(el, sel, correct, container) {
+            container.querySelectorAll('.image-option').forEach(e => e.style.pointerEvents = 'none');
+            if (sel.file === correct.file) {
+                el.classList.add('correct');
+                updateScore(100);
+                showModal('כל הכבוד!', 'נכון! התמונה מ-' + correct.year, true);
+            } else {
+                el.classList.add('wrong');
+                document.getElementById('feedback-1').textContent = 'התשובה הנכונה: ' + correct.year + '. נסו שוב!';
+                document.getElementById('feedback-1').style.display = 'block';
+                showModal('נסו שוב', 'התמונה הנכונה מ-' + correct.year, false, true);
+            }
+        }
+
+        // Stage 2
+        function initStage2() {
+            showScreen('stage-2');
+            selectedAgeOrder = [];
+            document.getElementById('selected-order').textContent = '0';
+            document.getElementById('feedback-2').style.display = 'none';
+
+            const photos = [
+                { file: "20140817_164439.jpg", age: 0 },
+                { file: "20150527_184518.jpg", age: 1 },
+                { file: "20180315_161017.jpg", age: 4 },
+                { file: "IMG_20200607_085656.jpg", age: 6 },
+                { file: "IMG_20240405_153644.jpg", age: 10 }
+            ];
+            window.ageSortPhotos = shuffleArray(photos);
+
+            const container = document.getElementById('age-sort-images');
+            container.innerHTML = '';
+
+            window.ageSortPhotos.forEach((p, i) => {
+                const div = document.createElement('div');
+                div.className = 'age-image-container';
+                div.innerHTML = `
+                    <img src="${getImg(p.file)}" class="age-image" data-index="${i}" onclick="selectAge(${i})">
+                    <div class="age-number" id="age-num-${i}" style="display: none;"></div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function selectAge(idx) {
+            if (selectedAgeOrder.includes(idx)) return;
+            selectedAgeOrder.push(idx);
+            document.querySelector(`.age-image[data-index="${idx}"]`).classList.add('selected');
+            const num = document.getElementById('age-num-' + idx);
+            num.textContent = selectedAgeOrder.length;
+            num.style.display = 'flex';
+            document.getElementById('selected-order').textContent = selectedAgeOrder.length;
+        }
+
+        function resetAgeSort() {
+            selectedAgeOrder = [];
+            document.getElementById('selected-order').textContent = '0';
+            document.querySelectorAll('.age-image').forEach(i => i.classList.remove('selected'));
+            document.querySelectorAll('.age-number').forEach(n => n.style.display = 'none');
+        }
+
+        function checkAgeSort() {
+            if (selectedAgeOrder.length < 5) { alert('בחרו את כל 5 התמונות'); return; }
+            const sel = selectedAgeOrder.map(i => window.ageSortPhotos[i]);
+            const sorted = [...sel].sort((a, b) => a.age - b.age);
+            let ok = true;
+            for (let i = 0; i < 5; i++) if (sel[i].age !== sorted[i].age) ok = false;
+
+            if (ok) {
+                updateScore(150);
+                showModal('מעולה!', 'סידרת נכון לפי הגיל!', true);
+            } else {
+                document.getElementById('feedback-2').textContent = 'הסדר לא נכון. נסו שוב!';
+                document.getElementById('feedback-2').style.display = 'block';
+                showModal('נסו שוב', 'הסדר לא היה מדויק', false, true);
+            }
+        }
+
+        // Stage 3 - Which is Latest
+        function initStage3() {
+            showScreen('stage-3');
+            document.getElementById('feedback-3').style.display = 'none';
+
+            const photos = [
+                { file: "20170311_192030.jpg", year: 2017 },
+                { file: "IMG_20210704_180608.jpg", year: 2021 },
+                { file: "PXL_20250205_111112906.MP.jpg", year: 2025 }
+            ];
+            const latest = photos[2];
+            const shuffled = shuffleArray(photos);
+
+            const container = document.getElementById('latest-images');
+            container.innerHTML = '';
+
+            shuffled.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'image-option';
+                div.innerHTML = `<img src="${getImg(p.file)}">`;
+                div.onclick = () => checkLatest(div, p, latest, container);
+                container.appendChild(div);
+            });
+        }
+
+        function checkLatest(el, sel, correct, container) {
+            container.querySelectorAll('.image-option').forEach(e => e.style.pointerEvents = 'none');
+            if (sel.file === correct.file) {
+                el.classList.add('correct');
+                updateScore(100);
+                showModal('כל הכבוד!', 'נכון! התמונה מ-' + correct.year, true);
+            } else {
+                el.classList.add('wrong');
+                document.getElementById('feedback-3').textContent = 'התשובה הנכונה: ' + correct.year + '. נסו שוב!';
+                document.getElementById('feedback-3').style.display = 'block';
+                showModal('נסו שוב', 'התמונה הנכונה מ-' + correct.year, false, true);
+            }
+        }
+
+        // Stage 4
+        function initStage4() {
+            showScreen('stage-4');
+            document.getElementById('feedback-4').style.display = 'none';
+
+            const photos = [
+                { file: "IMG_20190825_105932.jpg", region: "north" },
+                { file: "IMG_20190729_155523.jpg", region: "center" },
+                { file: "IMG_20211219_134006.jpg", region: "south" }
+            ];
+            window.nsPhotos = shuffleArray(photos);
+
+            const src = document.getElementById('drag-source');
+            src.innerHTML = '';
+            window.nsPhotos.forEach((p, i) => {
+                const img = document.createElement('img');
+                img.src = getImg(p.file);
+                img.className = 'draggable-image';
+                img.dataset.index = i;
+                setupDrag(img);
+                src.appendChild(img);
+            });
+
+            const slots = document.getElementById('drop-slots');
+            slots.innerHTML = '';
+            ['north', 'center', 'south'].forEach((r, i) => {
+                const slot = document.createElement('div');
+                slot.className = 'drop-slot';
+                slot.dataset.region = r;
+                slot.innerHTML = `<span class="slot-label">${['צפון / חו״ל', 'מרכז', 'דרום'][i]}</span>`;
+                setupDrop(slot, 'ns');
+                slots.appendChild(slot);
+            });
+        }
+
+        function setupDrag(el) {
+            el.draggable = true;
+            el.ondragstart = e => { draggedElement = el; el.style.opacity = '0.5'; };
+            el.ondragend = () => { el.style.opacity = '1'; };
+            el.ontouchstart = () => { draggedElement = el; el.style.opacity = '0.5'; };
+            el.ontouchend = e => {
+                el.style.opacity = '1';
+                const t = e.changedTouches[0];
+                const target = document.elementFromPoint(t.clientX, t.clientY);
+                if (target && target.closest('.drop-slot')) handleDrop(target.closest('.drop-slot'), el);
+                else if (target && target.closest('.puzzle-slot')) handlePuzzleDrop(target.closest('.puzzle-slot'), el);
+            };
+        }
+
+        function setupDrop(slot, type) {
+            slot.ondragover = e => { e.preventDefault(); slot.classList.add('drag-over'); };
+            slot.ondragleave = () => slot.classList.remove('drag-over');
+            slot.ondrop = e => {
+                e.preventDefault();
+                slot.classList.remove('drag-over');
+                if (draggedElement) handleDrop(slot, draggedElement);
+            };
+        }
+
+        function handleDrop(slot, img) {
+            const idx = img.dataset.index;
+            img.style.display = 'none';
+            const label = slot.querySelector('.slot-label');
+            if (label) label.remove();
+            const dropped = document.createElement('img');
+            dropped.src = img.src;
+            dropped.className = 'dropped-image';
+            dropped.dataset.index = idx;
+            slot.appendChild(dropped);
+        }
+
+        function checkNorthSouth() {
+            let correct = 0;
+            document.querySelectorAll('#drop-slots .drop-slot').forEach(slot => {
+                slot.querySelectorAll('.dropped-image').forEach(img => {
+                    const p = window.nsPhotos[img.dataset.index];
+                    if (p.region === slot.dataset.region || (p.region === 'abroad' && slot.dataset.region === 'north'))
+                        correct++;
+                });
+            });
+            if (correct === 3) { updateScore(100); showModal('מצוין!', 'כל התמונות במקום!', true); }
+            else {
+                document.getElementById('feedback-4').textContent = 'התאמת ' + correct + ' מ-3. נסו שוב!';
+                document.getElementById('feedback-4').style.display = 'block';
+                showModal('נסו שוב', 'התאמת ' + correct + ' מתוך 3', false, true);
+            }
+        }
+
+        // Stage 5 - Puzzle
+        function initStage5() {
+            showScreen('stage-5');
+            document.getElementById('feedback-5').style.display = 'none';
+            window.puzzleImg = getImg("IMG_20230623_173554.jpg");
+            window.puzzleState = Array(9).fill(null);
+
+            const src = document.getElementById('puzzle-source');
+            src.innerHTML = '';
+            shuffleArray([0,1,2,3,4,5,6,7,8]).forEach(pieceIdx => {
+                const piece = document.createElement('div');
+                piece.className = 'puzzle-piece';
+                piece.style.backgroundImage = `url(${window.puzzleImg})`;
+                piece.style.backgroundPosition = `${(pieceIdx % 3) * 50}% ${Math.floor(pieceIdx / 3) * 50}%`;
+                piece.dataset.piece = pieceIdx;
+                piece.draggable = true;
+                piece.ondragstart = () => { draggedElement = piece; piece.style.opacity = '0.5'; };
+                piece.ondragend = () => piece.style.opacity = '1';
+                piece.ontouchstart = () => { draggedElement = piece; piece.style.opacity = '0.5'; };
+                piece.ontouchend = e => {
+                    piece.style.opacity = '1';
+                    const t = e.changedTouches[0];
+                    const target = document.elementFromPoint(t.clientX, t.clientY);
+                    if (target && target.closest('.puzzle-slot')) handlePuzzleDrop(target.closest('.puzzle-slot'), piece);
+                };
+                src.appendChild(piece);
+            });
+
+            const container = document.getElementById('puzzle-container');
+            container.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'puzzle-slot';
+                slot.dataset.slot = i;
+                slot.ondragover = e => { e.preventDefault(); slot.classList.add('drag-over'); };
+                slot.ondragleave = () => slot.classList.remove('drag-over');
+                slot.ondrop = e => {
+                    e.preventDefault();
+                    slot.classList.remove('drag-over');
+                    if (draggedElement) handlePuzzleDrop(slot, draggedElement);
+                };
+                container.appendChild(slot);
+            }
+        }
+
+        function handlePuzzleDrop(slot, piece) {
+            const slotIdx = parseInt(slot.dataset.slot);
+            const pieceIdx = parseInt(piece.dataset.piece);
+            const existing = slot.querySelector('.puzzle-piece');
+            if (existing) document.getElementById('puzzle-source').appendChild(existing);
+            piece.style.width = '100%';
+            piece.style.height = '100%';
+            slot.appendChild(piece);
+            window.puzzleState[slotIdx] = pieceIdx;
+            checkPuzzle();
+        }
+
+        function checkPuzzle() {
+            for (let i = 0; i < 9; i++) if (window.puzzleState[i] !== i) return;
+            updateScore(200);
+            showModal('פאזל הושלם!', 'הרכבת את התמונה!', true);
+        }
+
+        function skipPuzzle() {
+            nextStage();
+        }
+
+        // Stage 6
+        const countryQ = [
+            { file: "PXL_20250205_111112906.MP.jpg", q: "איפה צולמה התמונה?", opts: ["חרמון", "אוסטריה", "שוויץ", "איטליה"], correct: 1 },
+            { file: "20170803_171043.jpg", q: "באיזו מדינה התעלות?", opts: ["איטליה", "הולנד", "בלגיה", "צרפת"], correct: 1 },
+            { file: "IMG_20220812_113810.jpg", q: "איפה היער הזה?", opts: ["ישראל", "רומניה", "גיאורגיה", "גרמניה"], correct: 2 },
+            { file: "PXL_20241230_114902137.MP.jpg", q: "ליד איזו עיר המסלול?", opts: ["אילת", "ערד", "דימונה", "ירוחם"], correct: 3 },
+            { file: "IMG_20211219_134006.jpg", q: "באיזה אזור בישראל?", opts: ["גליל", "נגב", "גולן", "שפלה"], correct: 1 }
+        ];
+
+        function initStage6() {
+            showScreen('stage-6');
+            currentCountryQ = 0;
+            showCountryQ();
+        }
+
+        function showCountryQ() {
+            document.getElementById('feedback-6').style.display = 'none';
+            if (currentCountryQ >= countryQ.length) { showModal('סיום!', 'עברת את שלב הגיאוגרפיה!', true); return; }
+            const q = countryQ[currentCountryQ];
+            document.getElementById('country-question').textContent = q.q;
+            document.getElementById('country-image-container').innerHTML = `<img src="${getImg(q.file)}" class="memory-image">`;
+            const opts = document.getElementById('country-options');
+            opts.innerHTML = '';
+            q.opts.forEach((o, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'country-btn';
+                btn.textContent = o;
+                btn.onclick = () => checkCountry(btn, i, q.correct, opts);
+                opts.appendChild(btn);
+            });
+        }
+
+        function checkCountry(btn, sel, correct, container) {
+            container.querySelectorAll('.country-btn').forEach(b => b.style.pointerEvents = 'none');
+            if (sel === correct) {
+                btn.classList.add('correct');
+                updateScore(50);
+                setTimeout(() => { currentCountryQ++; showCountryQ(); }, 1000);
+            } else {
+                btn.classList.add('wrong');
+                container.querySelectorAll('.country-btn')[correct].classList.add('correct');
+                document.getElementById('feedback-6').textContent = 'נסו שוב בשאלה הבאה!';
+                document.getElementById('feedback-6').style.display = 'block';
+                setTimeout(() => { currentCountryQ++; showCountryQ(); }, 1500);
+            }
+        }
+
+        // Stage 7
+        function initStage7() {
+            showScreen('stage-7');
+            document.getElementById('feedback-7').style.display = 'none';
+            const photos = [
+                { file: "20140709_205439.jpg", year: 2014 },
+                { file: "20181203_214802.jpg", year: 2018 },
+                { file: "IMG_20200810_153316.jpg", year: 2020 },
+                { file: "IMG_20230623_173554.jpg", year: 2023 },
+                { file: "PXL_20240627_182907902.MP.jpg", year: 2024 }
+            ];
+            window.tlPhotos = shuffleArray(photos);
+
+            const src = document.getElementById('timeline-source');
+            src.innerHTML = '';
+            window.tlPhotos.forEach((p, i) => {
+                const img = document.createElement('img');
+                img.src = getImg(p.file);
+                img.className = 'draggable-image';
+                img.dataset.index = i;
+                setupDrag(img);
+                src.appendChild(img);
+            });
+
+            const slots = document.getElementById('timeline-slots');
+            slots.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'drop-slot';
+                slot.dataset.position = i;
+                slot.innerHTML = `<span class="slot-label">מיקום ${i + 1}</span>`;
+                setupDrop(slot, 'tl');
+                slots.appendChild(slot);
+            }
+        }
+
+        function checkTimeline() {
+            const years = [];
+            document.querySelectorAll('#timeline-slots .drop-slot').forEach(slot => {
+                const img = slot.querySelector('.dropped-image');
+                if (img) years.push(window.tlPhotos[img.dataset.index].year);
+            });
+            if (years.length < 5) { alert('שימי את כל התמונות'); return; }
+            let ok = true;
+            for (let i = 1; i < years.length; i++) if (years[i] < years[i - 1]) ok = false;
+            if (ok) { updateScore(150); showModal('מושלם!', 'סידרת נכון על ציר הזמן!', true); }
+            else {
+                document.getElementById('feedback-7').textContent = 'הסדר לא נכון. נסו שוב!';
+                document.getElementById('feedback-7').style.display = 'block';
+                showModal('נסו שוב', 'הסדר לא היה מדויק', false, true);
+            }
+        }
+
+        // Stage 8
+        function initStage8() {
+            showScreen('stage-8');
+            document.getElementById('feedback-8').style.display = 'none';
+            document.getElementById('memory-instruction').textContent = 'הסתכלי טוב - 5 שניות!';
+            const photos = [
+                { file: "IMG_20190729_155523.jpg", year: 2019 },
+                { file: "IMG_20191229_111004.jpg", year: 2019 },
+                { file: "IMG_20220711_064848.jpg", year: 2022 },
+                { file: "20140220_201152.jpg", year: 2014 },
+                { file: "20170803_171043.jpg", year: 2017 }
+            ];
+            const photo = photos[Math.floor(Math.random() * photos.length)];
+            window.memPhoto = photo;
+
+            const content = document.getElementById('memory-content');
+            content.innerHTML = `<img src="${getImg(photo.file)}" class="memory-image">`;
+
+            setTimeout(() => {
+                content.innerHTML = '<div class="hidden-text">?</div>';
+                document.getElementById('memory-instruction').textContent = 'מאיזו שנה התמונה?';
+                let years = shuffleArray([2014, 2017, 2019, 2020, 2021, 2022, 2023, 2024]).slice(0, 4);
+                if (!years.includes(photo.year)) years[0] = photo.year;
+                const opts = document.createElement('div');
+                opts.className = 'country-options';
+                shuffleArray(years).forEach(y => {
+                    const btn = document.createElement('button');
+                    btn.className = 'country-btn';
+                    btn.textContent = y;
+                    btn.onclick = () => checkMemory(btn, y, photo.year, opts);
+                    opts.appendChild(btn);
+                });
+                content.appendChild(opts);
+            }, 5000);
+        }
+
+        function checkMemory(btn, sel, correct, container) {
+            container.querySelectorAll('.country-btn').forEach(b => b.style.pointerEvents = 'none');
+            if (sel === correct) {
+                btn.classList.add('correct');
+                updateScore(100);
+                showModal('זיכרון מעולה!', 'תשובה נכונה!', true);
+            } else {
+                btn.classList.add('wrong');
+                container.querySelectorAll('.country-btn').forEach(b => { if (parseInt(b.textContent) === correct) b.classList.add('correct'); });
+                document.getElementById('feedback-8').textContent = 'התשובה: ' + correct;
+                document.getElementById('feedback-8').style.display = 'block';
+                showModal('נסו שוב', 'התשובה הנכונה: ' + correct, false, true);
+            }
+        }
+
+        // Stage 9 - Park identification
+        const parkQuestions = [
+            { file: "IMG_20191229_111004.jpg", q: "באיזה פארק שעשועים התמונה?", opts: ["לונה פארק", "סופרלנד", "פארק הירקון", "שפיים"], correct: 0 },
+            { file: "IMG_20190729_155523.jpg", q: "באיזה מקום בילוי התמונה?", opts: ["ספארי", "גן החיות", "סופרלנד", "לונה פארק"], correct: 2 }
+        ];
+        let currentParkQ = 0;
+
+        function initStage9() {
+            showScreen('stage-9');
+            currentParkQ = 0;
+            showParkQ();
+        }
+
+        function showParkQ() {
+            document.getElementById('feedback-9').style.display = 'none';
+            if (currentParkQ >= parkQuestions.length) {
+                showModal('סיום!', 'עברת את שלב הפארקים!', true);
+                return;
+            }
+            const q = parkQuestions[currentParkQ];
+            document.getElementById('park-question').textContent = q.q;
+            document.getElementById('park-image-container').innerHTML = `<img src="${getImg(q.file)}" class="memory-image">`;
+            const opts = document.getElementById('park-options');
+            opts.innerHTML = '';
+            q.opts.forEach((o, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'country-btn';
+                btn.textContent = o;
+                btn.onclick = () => checkPark(btn, i, q.correct, opts);
+                opts.appendChild(btn);
+            });
+        }
+
+        function checkPark(btn, sel, correct, container) {
+            container.querySelectorAll('.country-btn').forEach(b => b.style.pointerEvents = 'none');
+            if (sel === correct) {
+                btn.classList.add('correct');
+                updateScore(50);
+                setTimeout(() => { currentParkQ++; showParkQ(); }, 1000);
+            } else {
+                btn.classList.add('wrong');
+                container.querySelectorAll('.country-btn')[correct].classList.add('correct');
+                document.getElementById('feedback-9').textContent = 'לא נכון, נסי בשאלה הבאה!';
+                document.getElementById('feedback-9').style.display = 'block';
+                setTimeout(() => { currentParkQ++; showParkQ(); }, 1500);
+            }
+        }
+
+        // Stage 10 - Water catching game
+        const waterPhotos = [
+            { file: "IMG_20210802_122710.jpg", hasWater: true },  // spring swimming
+            { file: "IMG_20200719_152330.jpg", hasWater: true },  // pool
+            { file: "IMG_20210725_141135.jpg", hasWater: true },  // pool
+            { file: "20210823_124235.jpg", hasWater: true },      // river rafting
+            { file: "20170803_171043.jpg", hasWater: true },      // Holland canals
+            { file: "IMG_20220707_135317.jpg", hasWater: false }, // zoo
+            { file: "IMG_20230731_164729.jpg", hasWater: false }, // baby
+            { file: "IMG_20240816_105136.jpg", hasWater: false }, // baby
+            { file: "IMG_20220823_170535.jpg", hasWater: false }, // museum
+            { file: "IMG_20210808_162408.jpg", hasWater: false }, // bumper cars
+            { file: "IMG_20220830_120654.jpg", hasWater: false }  // bowling
+        ];
+        let waterCaught = 0;
+        let waterMissed = 0;
+        let waterGameInterval = null;
+        let waterTimerInterval = null;
+        let waterTimeLeft = 25;
+
+        function initStage10() {
+            showScreen('stage-10');
+            waterCaught = 0;
+            waterMissed = 0;
+            waterTimeLeft = 25;
+            document.getElementById('water-caught').textContent = '0';
+            document.getElementById('timer-10').textContent = '25';
+
+            const area = document.getElementById('water-game-area');
+            area.innerHTML = `
+                <div class="sea-container">
+                    <div class="sea-wave"></div>
+                    <div class="sea-wave wave2"></div>
+                </div>
+            `;
+
+            // Start dropping photos
+            const shuffled = shuffleArray([...waterPhotos]);
+            let photoIndex = 0;
+
+            waterGameInterval = setInterval(() => {
+                if (photoIndex < shuffled.length) {
+                    dropPhoto(shuffled[photoIndex], area);
+                    photoIndex++;
+                }
+            }, 2000);
+
+            // Timer countdown
+            waterTimerInterval = setInterval(() => {
+                waterTimeLeft--;
+                document.getElementById('timer-10').textContent = waterTimeLeft;
+                if (waterTimeLeft <= 0) {
+                    endWaterGame();
+                }
+            }, 1000);
+        }
+
+        function dropPhoto(photo, area) {
+            const img = document.createElement('img');
+            img.src = getImg(photo.file);
+            img.className = 'falling-photo';
+            img.style.left = (Math.random() * 70 + 10) + '%';
+            img.dataset.hasWater = photo.hasWater;
+
+            img.onclick = () => {
+                if (img.classList.contains('caught') || img.classList.contains('missed')) return;
+                if (photo.hasWater) {
+                    img.classList.add('caught');
+                    waterCaught++;
+                    document.getElementById('water-caught').textContent = waterCaught;
+                } else {
+                    img.classList.add('missed');
+                    waterMissed++;
+                }
+            };
+
+            area.appendChild(img);
+
+            // Remove after animation ends
+            setTimeout(() => {
+                if (!img.classList.contains('caught')) {
+                    img.remove();
+                }
+            }, 5000);
+        }
+
+        function endWaterGame() {
+            clearInterval(waterGameInterval);
+            clearInterval(waterTimerInterval);
+
+            // Remove any remaining falling photos
+            document.querySelectorAll('.falling-photo').forEach(p => p.remove());
+
+            const totalWater = waterPhotos.filter(p => p.hasWater).length;
+            const score = waterCaught * 25;
+            updateScore(score);
+
+            if (waterCaught >= 3) {
+                showModal('כל הכבוד!', `תפסת ${waterCaught} תמונות מים! +${score} נקודות`, true);
+            } else {
+                showModal('נסו שוב', `תפסת רק ${waterCaught} תמונות מים`, false, true);
+            }
+        }
+
+        // Final
+        function showFinalScreen() {
+            showScreen('final-screen');
+            document.getElementById('final-score-display').textContent = totalScore;
+            // Max possible: Stage 1-100, 2-150, 3-100, 4-100, 5-200, 6-250, 7-150, 8-100, 9-100, 10-100 = ~1350
+            const pct = totalScore / 1100;
+            let stars, msg;
+            if (pct >= 0.9) { stars = '⭐⭐⭐'; msg = 'מדהים! את אלופת הזכרונות!'; }
+            else if (pct >= 0.7) { stars = '⭐⭐'; msg = 'יופי! זיכרון מעולה!'; }
+            else if (pct >= 0.5) { stars = '⭐'; msg = 'כל הכבוד!'; }
+            else { stars = '🌟'; msg = 'נסו שוב!'; }
+            document.getElementById('stars').innerHTML = stars;
+            document.getElementById('final-message').textContent = msg;
+            createConfetti();
+        }
+
+        function createConfetti() {
+            const colors = ['#667eea', '#764ba2', '#4CAF50', '#ff9800', '#e91e63'];
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const c = document.createElement('div');
+                    c.className = 'confetti';
+                    c.style.left = Math.random() * 100 + 'vw';
+                    c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    c.style.width = c.style.height = (Math.random() * 10 + 5) + 'px';
+                    c.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                    document.body.appendChild(c);
+                    setTimeout(() => c.remove(), 3000);
+                }, i * 50);
+            }
+        }
+
+        function restartGame() { startGame(); }
+    </script>
+</body>
+</html>
